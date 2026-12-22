@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>House Price Predictor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 40px 16px;
+            color: #172554;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #64748b;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: 2px solid #2563eb;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 16px;
+            background: #1d4ed8;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 24px;
+            background: #eff6ff;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>California House Price Predictor</h1>
+
+        <p>
+            Estimate median house values using machine learning
+            and California housing data.
+        </p>
+
+        <p>Default location: Berkeley, California</p>
+
+        <form id="predictionForm">
+
+            <div class="grid">
+
+                <div>
+                    <label for="median_income">
+                        Median Income ($10,000s)
+                    </label>
+                    <input type="number" id="median_income"
+                           step="any" value="8.3252" required>
+                </div>
+
+                <div>
+                    <label for="house_age">House Age (Years)</label>
+                    <input type="number" id="house_age"
+                           min="0" step="any" value="41" required>
+                </div>
+
+                <div>
+                    <label for="average_rooms">Average Rooms</label>
+                    <input type="number" id="average_rooms"
+                           step="any" value="6.98" required>
+                </div>
+
+                <div>
+                    <label for="average_bedrooms">
+                        Average Bedrooms
+                    </label>
+                    <input type="number" id="average_bedrooms"
+                           step="any" value="1.02" required>
+                </div>
+
+                <div>
+                    <label for="population">Population</label>
+                    <input type="number" id="population"
+                           step="any" value="322" required>
+                </div>
+
+                <div>
+                    <label for="average_occupancy">
+                        Average Occupancy
+                    </label>
+                    <input type="number" id="average_occupancy"
+                           step="any" value="2.55" required>
+                </div>
+
+                <div>
+                    <label for="latitude">Latitude</label>
+                    <input type="number" id="latitude"
+                           step="any" value="37.88" required>
+                </div>
+
+                <div>
+                    <label for="longitude">Longitude</label>
+                    <input type="number" id="longitude"
+                           step="any" value="-122.23" required>
+                </div>
+
+            </div>
+
+            <button type="submit">Estimate Value</button>
+
+        </form>
+
+        <div id="result" role="status">
+            Your estimated value will appear here
+        </div>
+
+        <p>
+            Estimates are based on historical 1990 census data.
+        </p>
+
+    </div>
+
+    <script>
+
+        const form = document.getElementById("predictionForm");
+
+        const result = document.getElementById("result");
+
+        form.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            result.textContent = "Calculating prediction...";
+
+            const data = {};
+
+            form.querySelectorAll("input").forEach(input => {
+                data[input.id] = Number(input.value);
+            });
+
+            try {
+
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const output = await response.json();
+
+                if (!response.ok) {
+                    result.textContent =
+                        "Please check your input values.";
+                    return;
+                }
+
+                const price = output.predicted_price;
+
+                result.textContent = price.toLocaleString(
+                    "en-US",
+                    {
+                        style: "currency",
+                        currency: "USD"
+                    }
+                );
+
+            } catch (error) {
+
+                result.textContent =
+                    "Unable to connect to the prediction server.";
+
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
